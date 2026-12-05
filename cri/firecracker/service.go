@@ -100,6 +100,7 @@ func NewFirecrackerService(orch *ctriface.Orchestrator) (*FirecrackerService, er
 	fs.podvms = newPodVMs(newRealPodVM)
 	fs.podvms.onAppExit = fs.imageAppExited
 	fs.podvms.sweep()
+	ensureHostNet(execRunner) // NAT and forwarding for the VMs' outbound traffic (hostnet.go)
 	fs.images = rootfs.NewDefault()
 	stockImageClient, err := cri.NewStockImageServiceClient()
 	if err != nil {
