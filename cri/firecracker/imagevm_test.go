@@ -96,6 +96,32 @@ func imageContainerReq(sandboxID string, extraEnv ...*criapi.KeyValue) *criapi.C
 	return r
 }
 
+func TestImageVMGetsThePodDNS(t *testing.T) {
+	fs, vms, _, _, _ := newImageTestService(t)
+	r := imageContainerReq(sandboxA)
+	r.SandboxConfig.DnsConfig = &criapi.DNSConfig{
+		Servers:  []string{"10.96.0.10"},
+		Searches: []string{"default.svc.cluster.local", "svc.cluster.local", "cluster.local"},
+		Options:  []string{"ndots:5"},
+	}
+	_, err := fs.CreateContainer(context.Background(), r)
+	require.NoError(t, err)
+	require.Equal(t, &guest.DNSConfig{
+		Servers:  []string{"10.96.0.10"},
+		Searches: []string{"default.svc.cluster.local", "svc.cluster.local", "cluster.local"},
+		Options:  []string{"ndots:5"},
+	}, decodeDrive(t, *vms.lastCfg.Load()).DNS)
+}
+
+func TestImageVMWithoutPodDNSHasNone(t *testing.T) {
+	fs, vms, _, _, _ := newImageTestService(t)
+	r := imageContainerReq(sandboxA)
+	r.SandboxConfig.DnsConfig = &criapi.DNSConfig{Searches: []string{"cluster.local"}} // no servers
+	_, err := fs.CreateContainer(context.Background(), r)
+	require.NoError(t, err)
+	require.Nil(t, decodeDrive(t, *vms.lastCfg.Load()).DNS)
+}
+
 func decodeDrive(t *testing.T, cfg fcwebConfig) guest.PodConfig {
 	t.Helper()
 	pc, err := guest.DecodePodConfig([]byte(cfg.GuestConfig))

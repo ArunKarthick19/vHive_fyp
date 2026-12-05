@@ -165,7 +165,7 @@ func (fs *FirecrackerService) imageVMConfig(ctx context.Context, r *criapi.Creat
 	for _, kv := range config.GetEnvs() {
 		podEnv = append(podEnv, kv.GetKey()+"="+kv.GetValue())
 	}
-	drive, err := guest.EncodePodConfig(guest.PodConfig{Env: podEnv, Hostname: hostname})
+	drive, err := guest.EncodePodConfig(guest.PodConfig{Env: podEnv, Hostname: hostname, DNS: podDNS(r.GetSandboxConfig().GetDnsConfig())})
 	if err != nil {
 		return cfg, "", err
 	}
@@ -179,4 +179,14 @@ func (fs *FirecrackerService) imageVMConfig(ctx context.Context, r *criapi.Creat
 	cfg.GuestConfig = string(drive)
 	cfg.StatusDrive = true
 	return cfg, port, nil
+}
+
+// podDNS is the pod's DNS config for the guest's resolv.conf. Kubelet sends
+// the sandbox config, DnsConfig included, with every CreateContainer, so it
+// needs no state kept from RunPodSandbox. Nil if the pod has no servers.
+func podDNS(c *criapi.DNSConfig) *guest.DNSConfig {
+	if len(c.GetServers()) == 0 {
+		return nil
+	}
+	return &guest.DNSConfig{Servers: c.GetServers(), Searches: c.GetSearches(), Options: c.GetOptions()}
 }
