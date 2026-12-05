@@ -287,9 +287,29 @@ func ParseCmdline(cmdline string) (Net, error) {
 	return n, nil
 }
 
+// ResolvConf renders c as /etc/resolv.conf, the way a container runtime
+// does for a pod. It returns "" when c is nil or has no servers: without a
+// nameserver the file would be useless, so the image's own is kept.
+func ResolvConf(c *DNSConfig) string {
+	if c == nil || len(c.Servers) == 0 {
+		return ""
+	}
+	var b strings.Builder
+	if len(c.Searches) > 0 {
+		b.WriteString("search " + strings.Join(c.Searches, " ") + "\n")
+	}
+	for _, s := range c.Servers {
+		b.WriteString("nameserver " + s + "\n")
+	}
+	if len(c.Options) > 0 {
+		b.WriteString("options " + strings.Join(c.Options, " ") + "\n")
+	}
+	return b.String()
+}
+
 // HostsFile is the /etc/hosts fcinit writes: localhost and the hostname on
-// the guest IP, so lookups of the own name never wait for DNS (which the
-// guest cannot reach).
+// the guest IP, so lookups of the own name never wait for DNS (which may be
+// slow or unreachable).
 func HostsFile(hostname, ip string) string {
 	s := "127.0.0.1\tlocalhost\n::1\tlocalhost ip6-localhost ip6-loopback\n"
 	if hostname != "" {

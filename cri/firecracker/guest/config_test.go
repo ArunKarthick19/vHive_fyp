@@ -69,3 +69,41 @@ func TestDecodePodConfigErrors(t *testing.T) {
 		}
 	}
 }
+
+func TestPodConfigDNSRoundTrip(t *testing.T) {
+	in := PodConfig{Env: []string{"A=1"}, Hostname: "pod", DNS: &DNSConfig{
+		Servers:  []string{"10.96.0.10"},
+		Searches: []string{"default.svc.cluster.local", "svc.cluster.local", "cluster.local"},
+		Options:  []string{"ndots:5"},
+	}}
+	data, err := EncodePodConfig(in)
+	if err != nil {
+		t.Fatal(err)
+	}
+	out, err := DecodePodConfig(data)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !reflect.DeepEqual(in, out) {
+		t.Fatalf("got %+v, want %+v", out, in)
+	}
+}
+
+func TestPodConfigWithoutDNSIsUnchanged(t *testing.T) {
+	// A drive written before the dns field existed decodes with DNS nil, and
+	// a config without DNS encodes exactly as it did before (no "dns" key).
+	out, err := DecodePodConfig([]byte(`{"env":["A=1"],"hostname":"pod"}`))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if out.DNS != nil || out.Hostname != "pod" {
+		t.Fatalf("got %+v", out)
+	}
+	data, err := EncodePodConfig(PodConfig{Env: []string{"A=1"}, Hostname: "pod"})
+	if err != nil {
+		t.Fatal(err)
+	}
+	if strings.Contains(string(data), "dns") {
+		t.Fatalf("encoded %q", data)
+	}
+}

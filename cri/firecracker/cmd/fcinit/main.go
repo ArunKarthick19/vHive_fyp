@@ -275,6 +275,14 @@ func main() {
 	ip, _, _ := strings.Cut(n.CIDR, "/")
 	_ = os.WriteFile("/etc/hosts", []byte(guest.HostsFile(hostname, ip)), 0o644)
 	_ = os.WriteFile("/etc/hostname", []byte(hostname+"\n"), 0o644)
+	if rc := guest.ResolvConf(pc.DNS); rc != "" {
+		// Remove first: in some images resolv.conf is a symlink (e.g. into
+		// /run/systemd), which must be replaced, not followed.
+		_ = os.Remove("/etc/resolv.conf")
+		if err := os.WriteFile("/etc/resolv.conf", []byte(rc), 0o644); err != nil {
+			logf("WARN: writing /etc/resolv.conf: %v", err)
+		}
+	}
 
 	user, err := guest.ResolveUser(ic.User, openOrNil("/etc/passwd"), openOrNil("/etc/group"))
 	if err != nil {

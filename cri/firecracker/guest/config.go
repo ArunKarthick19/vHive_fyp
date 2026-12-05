@@ -68,6 +68,18 @@ type ImageConfig struct {
 type PodConfig struct {
 	Env      []string `json:"env,omitempty"`
 	Hostname string   `json:"hostname,omitempty"`
+	// DNS is the pod's DNS config (CRI PodSandboxConfig.DnsConfig), which
+	// fcinit turns into /etc/resolv.conf. Optional: drives written before
+	// it existed have none, and then the image's resolv.conf is left alone.
+	DNS *DNSConfig `json:"dns,omitempty"`
+}
+
+// DNSConfig mirrors the CRI DNSConfig: resolv.conf's nameserver, search and
+// options lines.
+type DNSConfig struct {
+	Servers  []string `json:"servers,omitempty"`
+	Searches []string `json:"searches,omitempty"`
+	Options  []string `json:"options,omitempty"`
 }
 
 // EncodePodConfig returns the config drive contents for c: JSON, then zero

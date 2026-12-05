@@ -147,3 +147,25 @@ func TestHostsFile(t *testing.T) {
 		t.Fatalf("hosts:\n%s", h)
 	}
 }
+
+func TestResolvConf(t *testing.T) {
+	got := ResolvConf(&DNSConfig{
+		Servers:  []string{"10.96.0.10", "10.96.0.11"},
+		Searches: []string{"default.svc.cluster.local", "svc.cluster.local", "cluster.local"},
+		Options:  []string{"ndots:5", "timeout:2"},
+	})
+	want := "search default.svc.cluster.local svc.cluster.local cluster.local\n" +
+		"nameserver 10.96.0.10\nnameserver 10.96.0.11\n" +
+		"options ndots:5 timeout:2\n"
+	if got != want {
+		t.Fatalf("got:\n%s\nwant:\n%s", got, want)
+	}
+	if got := ResolvConf(&DNSConfig{Servers: []string{"8.8.8.8"}}); got != "nameserver 8.8.8.8\n" {
+		t.Fatalf("servers only: %q", got)
+	}
+	for _, c := range []*DNSConfig{nil, {}, {Searches: []string{"cluster.local"}, Options: []string{"ndots:5"}}} {
+		if got := ResolvConf(c); got != "" {
+			t.Errorf("ResolvConf(%+v) = %q, want nothing without servers", c, got)
+		}
+	}
+}
