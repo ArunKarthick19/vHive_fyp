@@ -63,7 +63,16 @@ func (r iptablesRule) args(op string) []string {
 	return append([]string{"-t", r.table, op, r.chain}, r.spec...)
 }
 
-func (r iptablesRule) String() string { return strings.Join(r.args("-A"), " ") }
+// addOp is how a missing rule is added: -I (first) or -A (last).
+func (r iptablesRule) addOp() string {
+	if r.insert {
+		return "-I"
+	}
+	return "-A"
+}
+
+// String is the command that adds r, as it is logged.
+func (r iptablesRule) String() string { return strings.Join(r.args(r.addOp()), " ") }
 
 // fcwebRules are the rules the VMs need:
 //   - masquerade guest traffic leaving through anything but an fcweb tap;
@@ -96,10 +105,7 @@ func ensureIptablesRules(run commandRunner, rules []iptablesRule) ([]iptablesRul
 		if _, err := run("iptables", r.args("-C")...); err == nil {
 			continue // already there
 		}
-		op := "-A"
-		if r.insert {
-			op = "-I"
-		}
+		op := r.addOp()
 		if out, err := run("iptables", r.args(op)...); err != nil {
 			errs = append(errs, fmt.Errorf("iptables %s: %w: %s", strings.Join(r.args(op), " "), err, bytes.TrimSpace(out)))
 			continue

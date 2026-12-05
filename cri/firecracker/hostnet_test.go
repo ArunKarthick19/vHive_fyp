@@ -83,6 +83,7 @@ func TestEnsureIptablesRulesAddsMissingOnce(t *testing.T) {
 	}, f.rules)
 	require.Contains(t, f.calls, "iptables -t nat -A POSTROUTING -s 10.200.0.0/16 ! -o fcweb+ -j MASQUERADE")
 	require.Contains(t, f.calls, "iptables -t filter -I FORWARD -i fcweb+ -j ACCEPT")
+	require.Equal(t, "-t filter -I FORWARD -i fcweb+ -j ACCEPT", added[1].String(), "logged as it was added")
 
 	// A second run (shim restart) finds everything and adds nothing.
 	before := append([]string(nil), f.rules...)
