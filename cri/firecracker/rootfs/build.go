@@ -299,7 +299,12 @@ func safeTarget(stage, name string) (string, string, error) {
 			return "", "", fmt.Errorf("%s: parent %s is not a directory", gp, strings.TrimPrefix(cur, stage))
 		}
 	}
-	return filepath.Join(stage, filepath.FromSlash(gp[1:])), gp, nil
+	root := filepath.Clean(stage)
+	dst := filepath.Join(root, filepath.FromSlash(gp[1:]))
+	if dst != root && !strings.HasPrefix(dst, root+string(os.PathSeparator)) {
+		return "", "", fmt.Errorf("%s: escapes the image root", name)
+	}
+	return dst, gp, nil
 }
 
 // unpack writes a flattened image tar into stage and returns the image's
