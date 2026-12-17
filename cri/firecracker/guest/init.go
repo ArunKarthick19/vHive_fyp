@@ -151,12 +151,12 @@ func readPasswd(r io.Reader) []passwdEntry {
 		if len(f) < 6 || strings.HasPrefix(f[0], "#") {
 			continue
 		}
-		uid, err1 := strconv.Atoi(f[2])
-		gid, err2 := strconv.Atoi(f[3])
+		uid, err1 := strconv.ParseUint(f[2], 10, 32)
+		gid, err2 := strconv.ParseUint(f[3], 10, 32)
 		if err1 != nil || err2 != nil {
 			continue
 		}
-		out = append(out, passwdEntry{name: f[0], uid: uid, gid: gid, home: f[5]})
+		out = append(out, passwdEntry{name: f[0], uid: int(uid), gid: int(gid), home: f[5]})
 	}
 	return out
 }
@@ -178,7 +178,7 @@ func readGroup(r io.Reader) []groupEntry {
 		if len(f) < 4 || strings.HasPrefix(f[0], "#") {
 			continue
 		}
-		gid, err := strconv.Atoi(f[2])
+		gid, err := strconv.ParseUint(f[2], 10, 32)
 		if err != nil {
 			continue
 		}
@@ -186,7 +186,7 @@ func readGroup(r io.Reader) []groupEntry {
 		if f[3] != "" {
 			members = strings.Split(f[3], ",")
 		}
-		out = append(out, groupEntry{name: f[0], gid: gid, members: members})
+		out = append(out, groupEntry{name: f[0], gid: int(gid), members: members})
 	}
 	return out
 }
@@ -205,13 +205,10 @@ func ResolveUser(spec string, passwd, group io.Reader) (User, error) {
 	if userPart == "" {
 		userPart = "0"
 	}
-	if n, err := strconv.Atoi(userPart); err == nil {
-		if n < 0 {
-			return u, fmt.Errorf("user %q: negative uid", spec)
-		}
-		u.UID = n
+	if n, err := strconv.ParseUint(userPart, 10, 32); err == nil {
+		u.UID = int(n)
 		for _, e := range pw {
-			if e.uid == n {
+			if e.uid == u.UID {
 				u.GID, u.Home, name = e.gid, e.home, e.name
 				break
 			}
@@ -230,11 +227,8 @@ func ResolveUser(spec string, passwd, group io.Reader) (User, error) {
 	}
 
 	if hasGroup && groupPart != "" {
-		if n, err := strconv.Atoi(groupPart); err == nil {
-			if n < 0 {
-				return u, fmt.Errorf("user %q: negative gid", spec)
-			}
-			u.GID = n
+		if n, err := strconv.ParseUint(groupPart, 10, 32); err == nil {
+			u.GID = int(n)
 		} else {
 			found := false
 			for _, g := range gr {

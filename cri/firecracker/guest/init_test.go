@@ -147,3 +147,17 @@ func TestHostsFile(t *testing.T) {
 		t.Fatalf("hosts:\n%s", h)
 	}
 }
+func TestResolveUserRejectsOutOfRangeIDs(t *testing.T) {
+	for _, spec := range []string{"5000000000", "-1", "1000:5000000000"} {
+		if _, err := ResolveUser(spec, nil, nil); err == nil {
+			t.Errorf("ResolveUser(%q): expected an error", spec)
+		}
+	}
+}
+
+func TestReadPasswdSkipsOutOfRangeIDs(t *testing.T) {
+	got := readPasswd(strings.NewReader("big:x:5000000000:0:x:/h:/sh\nok:x:1000:1000:x:/home/ok:/sh\n"))
+	if len(got) != 1 || got[0].name != "ok" {
+		t.Fatalf("got %+v, want only the in-range entry", got)
+	}
+}
