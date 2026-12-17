@@ -8,7 +8,7 @@
       "drive_id": "rootfs",
       "is_read_only": true,
       "is_root_device": true,
-      "path_on_host": "/users/Arun1903/fc-vm/rootfs.ext4"
+      "path_on_host": "/var/lib/vhive/firecracker/rootfs.ext4"
     }
   ],
   "logger": {

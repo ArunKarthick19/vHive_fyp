@@ -611,7 +611,7 @@ func fcwebRootfs() string {
 	if p := os.Getenv("FCWEB_ROOTFS"); p != "" {
 		return p
 	}
-	return "/users/Arun1903/fc-vm/rootfs.ext4"
+	return "/var/lib/vhive/firecracker/rootfs.ext4"
 }
 
 // fcwebConfig is the size and disk image of a standalone Firecracker VM.

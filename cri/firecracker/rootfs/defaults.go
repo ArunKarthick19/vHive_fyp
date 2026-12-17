@@ -25,15 +25,15 @@ package rootfs
 import "os"
 
 // Defaults shared by vhive and the fc-rootfs CLI, so a disk pre-built by
-// the CLI is the one vhive finds. vhive runs as root, where $HOME is /root,
-// so the defaults are absolute paths in the user's fc-vm folder (like the
-// FCWEB_ROOTFS default).
+// the CLI is the one vhive finds. vhive runs as root, so $HOME is no use as
+// a base; the default is a fixed system path. Set FC_IMAGE_CACHE to use
+// another directory.
 const (
-	defaultCacheDir = "/users/Arun1903/fc-vm/images"
+	defaultCacheDir = "/var/lib/vhive/firecracker/images"
 	defaultInitName = "fcinit"
 )
 
-// DefaultCacheDir is $FC_IMAGE_CACHE, or /users/Arun1903/fc-vm/images.
+// DefaultCacheDir is $FC_IMAGE_CACHE, or /var/lib/vhive/firecracker/images.
 func DefaultCacheDir() string {
 	if d := os.Getenv("FC_IMAGE_CACHE"); d != "" {
 		return d

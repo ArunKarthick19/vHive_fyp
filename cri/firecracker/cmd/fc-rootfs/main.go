@@ -29,7 +29,7 @@
 //	fc-rootfs path  ghcr.io/vhive-serverless/crccheck-hello-world:latest
 //
 // No root needed. Paths: -cache (default $FC_IMAGE_CACHE or
-// /users/Arun1903/fc-vm/images) and -init (default $FC_INIT or
+// /var/lib/vhive/firecracker/images) and -init (default $FC_INIT or
 // <cache>/fcinit, built with `make -C cri/firecracker fcinit`).
 package main
 

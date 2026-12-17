@@ -1,7 +1,7 @@
 # Guest-side tools for firecracker-vm://image.
 #   make -C cri/firecracker fcinit     static guest init -> $(CACHE)/fcinit
 #   make -C cri/firecracker fc-rootfs  pre-build CLI     -> ../../bin/fc-rootfs
-CACHE ?= /users/Arun1903/fc-vm/images
+CACHE ?= /var/lib/vhive/firecracker/images
 BIN   ?= $(abspath ../../bin)
 
 .PHONY: fcinit fc-rootfs all

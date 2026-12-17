@@ -33,7 +33,7 @@ import (
 	criapi "k8s.io/cri-api/pkg/apis/runtime/v1"
 )
 
-const builtinRootfs = "/users/Arun1903/fc-vm/rootfs.ext4"
+const builtinRootfs = "/var/lib/vhive/firecracker/rootfs.ext4"
 
 func clearFcwebEnv(t *testing.T) {
 	t.Helper()
