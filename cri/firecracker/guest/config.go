@@ -49,6 +49,11 @@ const (
 	// Firecracker exposes a drive in 512-byte sectors and drops a partial
 	// last sector, so the JSON must be followed by zero padding.
 	ConfigDriveAlign = 4096
+
+	// MaxPodConfigSize bounds the encoded pod config (env and hostname),
+	// well above any real pod and far below anything that could overflow
+	// the padding arithmetic in EncodePodConfig.
+	MaxPodConfigSize = 1 << 20
 )
 
 // ImageConfig is the part of an OCI image config fcinit needs. It is per
@@ -76,6 +81,9 @@ func EncodePodConfig(c PodConfig) ([]byte, error) {
 	data, err := json.Marshal(c)
 	if err != nil {
 		return nil, err
+	}
+	if len(data) > MaxPodConfigSize {
+		return nil, fmt.Errorf("pod config is %d bytes, over the %d byte limit", len(data), MaxPodConfigSize)
 	}
 	n := (len(data)/ConfigDriveAlign + 1) * ConfigDriveAlign // at least one zero byte
 	out := make([]byte, n)

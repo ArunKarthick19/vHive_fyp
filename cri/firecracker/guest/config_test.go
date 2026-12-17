@@ -69,3 +69,11 @@ func TestDecodePodConfigErrors(t *testing.T) {
 		}
 	}
 }
+
+
+func TestEncodePodConfigRejectsOversizedConfig(t *testing.T) {
+	big := PodConfig{Env: []string{"X=" + strings.Repeat("a", MaxPodConfigSize)}}
+	if _, err := EncodePodConfig(big); err == nil {
+		t.Fatal("oversized config accepted")
+	}
+}
