@@ -164,7 +164,7 @@ func readFrom(path string, offset int64, max int) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	defer fh.Close()
+	defer func() { _ = fh.Close() }()
 	buf := make([]byte, max)
 	n, err := fh.ReadAt(buf, offset)
 	if errors.Is(err, io.EOF) {
@@ -181,7 +181,7 @@ func appendFile(path string, data []byte) error {
 		return err
 	}
 	if _, err := fh.Write(data); err != nil {
-		fh.Close()
+		_ = fh.Close()
 		return err
 	}
 	return fh.Close()

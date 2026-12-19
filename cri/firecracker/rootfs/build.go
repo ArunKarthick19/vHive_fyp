@@ -178,10 +178,10 @@ func lockFile(p string) (func(), error) {
 	}
 	matchDirOwner(p)
 	if err := syscall.Flock(int(f.Fd()), syscall.LOCK_EX); err != nil {
-		f.Close()
+		_ = f.Close()
 		return nil, err
 	}
-	return func() { _ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN); f.Close() }, nil
+	return func() { _ = syscall.Flock(int(f.Fd()), syscall.LOCK_UN); _ = f.Close() }, nil
 }
 
 // matchDirOwner gives p the owner of its directory when running as root, so
@@ -241,16 +241,16 @@ func (b *Builder) build(ref, dgst string, img v1.Image, out string) error {
 	tmp := out + ".tmp"
 	_ = os.Remove(tmp)
 	if err := mkfs(stage, tmp, ents); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return err
 	}
 	if err := fixOwners(tmp, ents); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return err
 	}
 	matchDirOwner(tmp)
 	if err := os.Rename(tmp, out); err != nil {
-		os.Remove(tmp)
+		_ = os.Remove(tmp)
 		return err
 	}
 	b.logf("rootfs: built %s (%d entries)", out, len(ents))
@@ -338,7 +338,7 @@ func unpack(tr *tar.Reader, stage string) ([]entry, error) {
 		switch h.Typeflag {
 		case tar.TypeDir:
 			if st, err := os.Lstat(dst); err == nil && !st.IsDir() {
-				os.Remove(dst)
+				_ = os.Remove(dst)
 			}
 			if err := os.MkdirAll(dst, 0o755); err != nil {
 				return nil, err
@@ -566,17 +566,19 @@ func fixOwners(img string, ents []entry) error {
 	if err != nil {
 		return err
 	}
-	defer os.Remove(f.Name())
+	defer func() { _ = os.Remove(f.Name()) }()
 	w := bufio.NewWriter(f)
 	if _, err := w.WriteString(script); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
 	if err := w.Flush(); err != nil {
-		f.Close()
+		_ = f.Close()
 		return err
 	}
-	f.Close()
+	if err := f.Close(); err != nil {
+		return err
+	}
 	out, err := exec.Command("debugfs", "-w", "-f", f.Name(), img).CombinedOutput()
 	if err != nil {
 		return fmt.Errorf("debugfs: %w: %s", err, tail(out))
