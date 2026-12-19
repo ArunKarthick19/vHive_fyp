@@ -110,7 +110,7 @@ func (b *Builder) initHash() (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("fcinit binary: %w", err)
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	h := sha256.New()
 	if _, err := io.Copy(h, f); err != nil {
 		return "", err
@@ -229,7 +229,7 @@ func (b *Builder) build(ref, dgst string, img v1.Image, out string) error {
 	b.logf("rootfs: unpacking %s (%s)", ref, dgst)
 	rc := mutate.Extract(img)
 	ents, err := unpack(tar.NewReader(rc), stage)
-	rc.Close()
+	_ = rc.Close()
 	if err != nil {
 		return fmt.Errorf("unpacking %s: %w", ref, err)
 	}

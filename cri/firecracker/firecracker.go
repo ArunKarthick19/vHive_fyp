@@ -239,7 +239,7 @@ func (vm *firecrackerVM) boot(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	defer console.Close()
+	defer func() { _ = console.Close() }()
 
 	// Not CommandContext: the VM must outlive the CRI request that boots it.
 	// Own session so a signal to vHive's terminal does not reach the VM.
@@ -462,13 +462,13 @@ func (vm *firecrackerVM) waitReachable(ctx context.Context) error {
 			// connections, which is what Knative's tcpSocket probe checks.
 			c, err := dialer.DialContext(ctx, "tcp", addr)
 			if err == nil {
-				c.Close()
+				_ = c.Close()
 			}
 			return err == nil
 		}
 		resp, err := client.Get(url)
 		if err == nil {
-			resp.Body.Close()
+			_ = resp.Body.Close()
 		}
 		return err == nil
 	}

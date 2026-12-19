@@ -52,7 +52,7 @@ var console io.Writer = os.Stderr
 func logf(format string, args ...any) {
 	up, _ := os.ReadFile("/proc/uptime")
 	t := strings.Fields(string(up) + " ?")[0]
-	fmt.Fprintf(console, "fcinit[%ss]: "+format+"\n", append([]any{t}, args...)...)
+	_, _ = fmt.Fprintf(console, "fcinit[%ss]: "+format+"\n", append([]any{t}, args...)...)
 }
 
 // fail reports err and powers the VM off, so vhive sees the VM exit with
@@ -77,7 +77,11 @@ func writeExitStatus(s guest.ExitStatus) {
 		logf("WARN: no status drive (%v); exit status only on the console", err)
 		return
 	}
-	defer f.Close()
+	defer func() {
+		if err := f.Close(); err != nil {
+			logf("WARN: closing status drive: %v", err)
+		}
+	}()
 	if _, err := f.WriteAt(data, 0); err != nil {
 		logf("WARN: writing status drive: %v", err)
 		return
@@ -215,7 +219,7 @@ func readPodConfig() guest.PodConfig {
 		logf("WARN: no config drive (%v); starting with the image env only", err)
 		return guest.PodConfig{}
 	}
-	defer f.Close()
+	defer func() { _ = f.Close() }()
 	data, err := io.ReadAll(io.LimitReader(f, 1<<20))
 	if err != nil {
 		logf("WARN: reading config drive: %v", err)
@@ -348,7 +352,7 @@ func main() {
 	if err != nil {
 		fail(fmt.Errorf("starting %s: %w", exe, err))
 	}
-	outW.Close() // only the app holds the write end now
+	_ = outW.Close() // only the app holds the write end now
 	go func() {
 		for s := range sigs {
 			_ = syscall.Kill(pid, s.(syscall.Signal))

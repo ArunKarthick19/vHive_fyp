@@ -55,7 +55,7 @@ func TestFirecrackerVM(t *testing.T) {
 		t.Helper()
 		resp, err := http.Get("http://" + ip + "/")
 		require.NoError(t, err)
-		defer resp.Body.Close()
+		defer func() { _ = resp.Body.Close() }()
 		body, _ := io.ReadAll(resp.Body)
 		return string(body)
 	}
