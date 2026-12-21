@@ -27,6 +27,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"math"
 	"os"
 	"path"
 	"strconv"
@@ -156,6 +157,12 @@ func readPasswd(r io.Reader) []passwdEntry {
 		if err1 != nil || err2 != nil {
 			continue
 		}
+		if uid > math.MaxInt32 {
+			continue
+		}
+		if gid > math.MaxInt32 {
+			continue
+		}
 		out = append(out, passwdEntry{name: f[0], uid: int(uid), gid: int(gid), home: f[5]})
 	}
 	return out
@@ -182,6 +189,9 @@ func readGroup(r io.Reader) []groupEntry {
 		if err != nil {
 			continue
 		}
+		if gid > math.MaxInt32 {
+			continue
+		}
 		var members []string
 		if f[3] != "" {
 			members = strings.Split(f[3], ",")
@@ -206,6 +216,9 @@ func ResolveUser(spec string, passwd, group io.Reader) (User, error) {
 		userPart = "0"
 	}
 	if n, err := strconv.ParseUint(userPart, 10, 32); err == nil {
+		if n > math.MaxInt32 {
+			return u, fmt.Errorf("uid %q out of range", userPart)
+		}
 		u.UID = int(n)
 		for _, e := range pw {
 			if e.uid == u.UID {
@@ -228,6 +241,9 @@ func ResolveUser(spec string, passwd, group io.Reader) (User, error) {
 
 	if hasGroup && groupPart != "" {
 		if n, err := strconv.ParseUint(groupPart, 10, 32); err == nil {
+			if n > math.MaxInt32 {
+				return u, fmt.Errorf("gid %q out of range", groupPart)
+			}
 			u.GID = int(n)
 		} else {
 			found := false

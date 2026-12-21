@@ -284,8 +284,14 @@ func safeTarget(stage, name string) (string, string, error) {
 	if gp == "/" {
 		return stage, gp, nil
 	}
-	parts := strings.Split(gp[1:], "/")
-	cur := stage
+	root := filepath.Clean(stage)
+	dst := filepath.Join(root, filepath.FromSlash(gp[1:]))
+	if !strings.HasPrefix(dst, root+string(os.PathSeparator)) {
+		return "", "", fmt.Errorf("%s: escapes the image root", name)
+	}
+	rel := strings.TrimPrefix(dst, root+string(os.PathSeparator))
+	parts := strings.Split(filepath.ToSlash(rel), "/")
+	cur := root
 	for _, p := range parts[:len(parts)-1] {
 		cur = filepath.Join(cur, p)
 		st, err := os.Lstat(cur)
@@ -298,11 +304,6 @@ func safeTarget(stage, name string) (string, string, error) {
 		if !st.IsDir() {
 			return "", "", fmt.Errorf("%s: parent %s is not a directory", gp, strings.TrimPrefix(cur, stage))
 		}
-	}
-	root := filepath.Clean(stage)
-	dst := filepath.Join(root, filepath.FromSlash(gp[1:]))
-	if dst != root && !strings.HasPrefix(dst, root+string(os.PathSeparator)) {
-		return "", "", fmt.Errorf("%s: escapes the image root", name)
 	}
 	return dst, gp, nil
 }

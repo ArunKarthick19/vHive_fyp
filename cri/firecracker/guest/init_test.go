@@ -148,7 +148,7 @@ func TestHostsFile(t *testing.T) {
 	}
 }
 func TestResolveUserRejectsOutOfRangeIDs(t *testing.T) {
-	for _, spec := range []string{"5000000000", "-1", "1000:5000000000"} {
+	for _, spec := range []string{"5000000000", "-1", "1000:5000000000", "2147483648", "1000:2147483648"} {
 		if _, err := ResolveUser(spec, nil, nil); err == nil {
 			t.Errorf("ResolveUser(%q): expected an error", spec)
 		}
