@@ -481,7 +481,7 @@ func (vm *firecrackerVM) waitReachable(ctx context.Context) error {
 		case <-vm.exited:
 			return fmt.Errorf("firecracker exited during boot: %s", consoleTail(vm.spec))
 		case <-ctx.Done():
-			return fmt.Errorf("Firecracker VM not reachable at %s: %w: %s", addr, ctx.Err(), consoleTail(vm.spec))
+			return fmt.Errorf("firecracker VM not reachable at %s: %w: %s", addr, ctx.Err(), consoleTail(vm.spec))
 		case <-time.After(fcwebPollInterval):
 		}
 	}

@@ -149,7 +149,7 @@ func (m *podVMs) acquire(ctx context.Context, sandboxID string, cfg fcwebConfig)
 	defer p.Unlock()
 
 	if p.gone {
-		return "", "", false, fmt.Errorf("Firecracker VM %s for sandbox %s was torn down while this container was being created", p.vmID, sandboxID)
+		return "", "", false, fmt.Errorf("firecracker VM %s for sandbox %s was torn down while this container was being created", p.vmID, sandboxID)
 	}
 	if p.vm.running() {
 		if cfg != p.cfg {

@@ -347,7 +347,7 @@ func unpack(tr *tar.Reader, stage string) ([]entry, error) {
 				return nil, err
 			}
 			e.Mode = sIFDIR | perm
-		case tar.TypeReg, tar.TypeRegA:
+		case tar.TypeReg:
 			if err := replace(dst); err != nil {
 				return nil, err
 			}
